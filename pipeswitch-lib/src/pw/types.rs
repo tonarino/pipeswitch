@@ -47,20 +47,22 @@ impl Channel {
     fn from_channel<T: Into<String>>(input: Option<T>) -> Result<Option<Self>, PipewireError> {
         if let Some(input) = input {
             let input = input.into();
-            Ok(Some(match input.as_str() {
-                "FL" => Channel::Left,
-                "FR" => Channel::Right,
-                "MONO" => Channel::Mono,
+            Ok(match input.as_str() {
+                "FL" => Some(Channel::Left),
+                "FR" => Some(Channel::Right),
+                "MONO" => Some(Channel::Mono),
+                // Unknown, produce empty but successful result for fallback to port.id
+                "UNK" => None,
                 i if i.starts_with("AUX") => {
                     let num = i.split_at("AUX".len()).1.parse()?;
-                    match num {
+                    Some(match num {
                         0 => Channel::Left,
                         1 => Channel::Right,
                         _ => Channel::Aux(num),
-                    }
+                    })
                 }
                 _ => Err(PipewireError::InvalidChannel(input))?,
-            }))
+            })
         } else {
             Ok(None)
         }
