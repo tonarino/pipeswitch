@@ -24,8 +24,6 @@ pub enum PipewireError {
     MissingProps(u32, ObjectType, HashMap<String, String>),
     #[error("direction not valid: {0}")]
     InvalidDirection(String),
-    #[error("channel not valid: {0}")]
-    InvalidChannel(String),
     #[error("error with core pipewire interface: {0}")]
     PipewireInterfaceError(#[from] pipewire::Error),
     #[error("tried to delete a global object that was not yet registered: {0}")]

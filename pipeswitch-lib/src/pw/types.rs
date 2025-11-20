@@ -36,44 +36,26 @@ impl Direction {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Channel {
-    Left,
-    Right,
-    Mono,
-    Aux(u32),
+pub struct Channel {
+    short_name: String,
 }
 
 impl Channel {
-    fn from_channel<T: Into<String>>(input: Option<T>) -> Result<Option<Self>, PipewireError> {
-        if let Some(input) = input {
-            let input = input.into();
-            Ok(match input.as_str() {
-                "FL" => Some(Channel::Left),
-                "FR" => Some(Channel::Right),
-                "MONO" => Some(Channel::Mono),
-                // Unknown, produce empty but successful result for fallback to port.id
-                "UNK" => None,
-                i if i.starts_with("AUX") => {
-                    let num = i.split_at("AUX".len()).1.parse()?;
-                    Some(match num {
-                        0 => Channel::Left,
-                        1 => Channel::Right,
-                        _ => Channel::Aux(num),
-                    })
-                }
-                _ => Err(PipewireError::InvalidChannel(input))?,
-            })
-        } else {
-            Ok(None)
-        }
+    fn from_channel<T: Into<String>>(input: Option<T>) -> Option<Self> {
+        Some(Self {
+            short_name: input?.into(),
+        })
     }
 
-    fn from_portid(input: u32) -> Result<Self, PipewireError> {
-        Ok(match input {
-            0 => Channel::Left,
-            1 => Channel::Right,
-            _ => Channel::Aux(input),
-        })
+    fn from_portid(input: u32) -> Self {
+        Self {
+            // TODO(strohel): wouldn't it be better to name them all AUX{n}?
+            short_name: match input {
+                0 => "FL".to_string(),
+                1 => "FR".to_string(),
+                _ => format!("AUX{input}"),
+            },
+        }
     }
 }
 
@@ -115,8 +97,8 @@ impl Port {
             path: get_prop(*OBJECT_PATH),
             node_id: get_prop_or(*NODE_ID)?.parse()?,
             dsp: get_prop(*FORMAT_DSP),
-            channel: Channel::from_channel(get_prop(*AUDIO_CHANNEL))?
-                .unwrap_or(Channel::from_portid(local_port_id)?),
+            channel: Channel::from_channel(get_prop(*AUDIO_CHANNEL))
+                .unwrap_or(Channel::from_portid(local_port_id)),
             name: get_prop_or(*PORT_NAME)?,
             direction: Direction::from(get_prop_or(*PORT_DIRECTION)?)?,
             alias: get_prop_or(*PORT_ALIAS)?,
