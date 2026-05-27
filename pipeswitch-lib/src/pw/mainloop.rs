@@ -5,10 +5,10 @@ use crate::{
 };
 use pipewire::{
     channel::Receiver as PipewireReceiver,
-    context::Context,
-    core::Core,
+    context::ContextRc,
+    core::CoreRc,
     link::{self as pwlink},
-    main_loop::MainLoop,
+    main_loop::MainLoopRc,
     properties,
     proxy::ProxyT,
     registry::{GlobalObject, Registry},
@@ -51,8 +51,8 @@ struct LinkProxy {
 }
 
 struct MainloopData {
-    mainloop: MainLoop,
-    core: Core,
+    mainloop: MainLoopRc,
+    core: CoreRc,
     pending_seq: Option<Roundtrip>,
     links: HashMap<u32, LinkProxy>,
     event_sender: Sender<MainloopEvents>,
@@ -61,8 +61,8 @@ struct MainloopData {
 
 impl MainloopData {
     fn from(
-        mainloop: MainLoop,
-        core: Core,
+        mainloop: MainLoopRc,
+        core: CoreRc,
         event_sender: Sender<MainloopEvents>,
         message_sender: Option<Sender<PipeswitchMessage>>,
     ) -> Self {
@@ -83,10 +83,10 @@ pub fn mainloop(
     receiver: PipewireReceiver<MainloopAction>,
     state: Arc<Mutex<PipewireState>>,
 ) -> Result<(), PipewireError> {
-    let mainloop = MainLoop::new(None)?;
-    let context = Context::new(&mainloop)?;
-    let core = context.connect(None)?;
-    let registry = Arc::new(core.get_registry()?);
+    let mainloop = MainLoopRc::new(None)?;
+    let context = ContextRc::new(&mainloop, None)?;
+    let core = context.connect_rc(None)?;
+    let registry = core.get_registry_rc()?;
 
     let data = Arc::new(Mutex::new(MainloopData::from(
         mainloop.clone(),
