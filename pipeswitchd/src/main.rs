@@ -1,5 +1,6 @@
 use std::{
     collections::{HashMap, HashSet},
+    panic, process,
     sync::mpsc::channel,
 };
 
@@ -18,6 +19,8 @@ mod config;
 mod rules;
 
 fn main() {
+    setup_panic_hook();
+
     let config_path = &Config::default_path().unwrap();
     let config = load_config_or_default(config_path)
         .map_err(|e| panic!("Failed to load Config at startup: {e}"))
@@ -300,4 +303,20 @@ impl PipeswitchDaemon {
             }
         }
     }
+}
+
+/// Sets up a panic hook to exit the whole process when a panic in some thread happens. Without this
+/// threads can get stuck in the panicked state (with the rest of your app still running) unless you
+/// use very strict thread spawning and joining hygiene.
+///
+/// Taken from https://stackoverflow.com/a/36031130/4345715
+fn setup_panic_hook() {
+    // take_hook() returns the default hook in case when a custom one is not set.
+    let orig_hook = panic::take_hook();
+    panic::set_hook(Box::new(move |panic_info| {
+        // Original panic handler will print the backtrace.
+        orig_hook(panic_info);
+        // Exit with some distinct and easily recognizable code (two-thirds evil; Route 66).
+        process::exit(66);
+    }));
 }
