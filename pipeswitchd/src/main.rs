@@ -65,7 +65,6 @@ fn main() {
             }
             Event::ConfigModified(conf) => {
                 daemon.update_config(&conf);
-                panic!("TESTING PANIC");
             }
         }
     }
